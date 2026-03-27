@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>QuizMaster — Web Technologies</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{--fs:'Syne',sans-serif;--fb:'DM Sans',sans-serif;--fm:'DM Mono',monospace;--correct:#22c55e;--wrong:#ef4444;--warn:#f59e0b;}
+[data-theme="dark"]{--bg:#080c14;--bg2:#0f1521;--bg3:#161e2e;--surface:#1c2537;--surface2:#232f44;--border:rgba(255,255,255,.07);--border2:rgba(255,255,255,.12);--text:#e8edf5;--text2:#8b97ad;--text3:#4e5d73;--shadow:0 0 0 1px rgba(255,255,255,.05),0 8px 32px rgba(0,0,0,.5);}
+[data-theme="light"]{--bg:#f0f4fb;--bg2:#e8edf8;--bg3:#dde4f2;--surface:#ffffff;--surface2:#f5f8ff;--border:rgba(0,0,0,.07);--border2:rgba(0,0,0,.12);--text:#0c1220;--text2:#4a5568;--text3:#a0aec0;--shadow:0 0 0 1px rgba(0,0,0,.05),0 8px 32px rgba(0,0,0,.08);}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{font-family:var(--fb);background:var(--bg);color:var(--text);min-height:100vh;transition:background .3s,color .3s;-webkit-font-smoothing:antialiased;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(59,130,246,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(59,130,246,.025) 1px,transparent 1px);background-size:40px 40px;}
+[data-theme="light"] body::before{background-image:linear-gradient(rgba(59,130,246,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(59,130,246,.05) 1px,transparent 1px);}
+
+/* TOPBAR */
+.topbar{position:fixed;top:0;left:0;right:0;z-index:100;height:56px;background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 24px;backdrop-filter:blur(20px);}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--fs);font-size:1.05rem;font-weight:700;color:var(--text);}
+.brand-icon{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#3b82f6,#8b5cf6);display:flex;align-items:center;justify-content:center;font-size:.9rem;}
+.topbar-right{display:flex;align-items:center;gap:10px;}
+.meta-pill{font-family:var(--fm);font-size:.68rem;color:var(--text2);background:var(--surface);border:1px solid var(--border2);border-radius:20px;padding:4px 12px;}
+.theme-btn{width:34px;height:34px;border-radius:8px;background:var(--surface);border:1px solid var(--border2);color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:.9rem;transition:all .2s;}
+.theme-btn:hover{color:var(--text);border-color:#3b82f6;}
+
+/* WRAPPER */
+.wrapper{position:relative;z-index:1;padding-top:76px;padding-bottom:60px;min-height:100vh;display:flex;flex-direction:column;align-items:center;}
+
+/* SCREENS */
+.screen{display:none;width:100%;max-width:720px;padding:0 18px;}
+.screen.active{display:block;animation:fadeUp .4s ease both;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px);}to{opacity:1;transform:translateY(0);}}
+
+/* START SCREEN */
+.start-hero{text-align:center;padding:36px 10px 0;}
+.start-badge{display:inline-flex;align-items:center;gap:7px;background:var(--surface);border:1px solid var(--border2);border-radius:20px;padding:5px 14px;font-family:var(--fm);font-size:.68rem;color:#3b82f6;margin-bottom:22px;}
+.start-badge span{width:7px;height:7px;border-radius:50%;background:#3b82f6;animation:pglow 2s infinite;}
+@keyframes pglow{0%,100%{box-shadow:0 0 0 0 rgba(59,130,246,.5);}50%{box-shadow:0 0 0 6px rgba(59,130,246,0);}}
+.start-title{font-family:var(--fs);font-size:clamp(2rem,6vw,3.2rem);font-weight:800;line-height:1.05;background:linear-gradient(135deg,var(--text) 30%,#3b82f6 70%,#8b5cf6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:12px;}
+.start-sub{font-size:.92rem;color:var(--text2);max-width:400px;margin:0 auto 30px;line-height:1.65;}
+.stats-row{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin-bottom:28px;}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 22px;text-align:center;min-width:100px;box-shadow:var(--shadow);}
+.stat-num{font-family:var(--fs);font-size:1.6rem;font-weight:800;color:var(--text);}
+.stat-label{font-size:.7rem;color:var(--text2);margin-top:2px;font-weight:500;}
+.diff-row{display:flex;gap:8px;justify-content:center;margin-bottom:24px;flex-wrap:wrap;}
+.diff-pill{padding:6px 18px;border-radius:20px;cursor:pointer;font-size:.76rem;font-weight:600;transition:all .2s;border:1.5px solid var(--border2);color:var(--text2);background:var(--surface);}
+.diff-pill:hover{border-color:#3b82f6;color:var(--text);}
+.diff-pill.active{color:white;border-color:transparent;}
+.diff-pill[data-diff="easy"].active{background:var(--correct);}
+.diff-pill[data-diff="medium"].active{background:var(--warn);}
+.diff-pill[data-diff="hard"].active{background:var(--wrong);}
+.diff-pill[data-n].active{background:#3b82f6;}
+.start-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:8px;}
+
+/* BUTTONS */
+.btn-primary-q{display:inline-flex;align-items:center;gap:8px;padding:12px 28px;border-radius:10px;border:none;cursor:pointer;font-family:var(--fb);font-size:.88rem;font-weight:700;background:linear-gradient(135deg,#3b82f6,#8b5cf6);color:white;transition:all .2s;}
+.btn-primary-q:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(59,130,246,.4);}
+.btn-ghost-q{display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border-radius:10px;cursor:pointer;font-family:var(--fb);font-size:.86rem;font-weight:600;background:var(--surface);border:1.5px solid var(--border2);color:var(--text2);transition:all .2s;}
+.btn-ghost-q:hover{color:var(--text);border-color:#3b82f6;}
+
+/* SEG BAR */
+.seg-bar-wrap{margin-bottom:22px;}
+.seg-bar-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;font-size:.74rem;font-weight:600;color:var(--text2);}
+.seg-bar{display:flex;gap:4px;height:7px;}
+.seg{flex:1;border-radius:4px;background:var(--surface2);border:1px solid var(--border);transition:background .4s,transform .2s;}
+.seg.done{transform:scaleY(1.3);}
+
+/* TIMER */
+.timer-ring-wrap{position:relative;width:68px;height:68px;flex-shrink:0;}
+.timer-ring-wrap svg{transform:rotate(-90deg);}
+.timer-ring-bg{stroke:var(--surface2);}
+.timer-ring-fill{stroke-dasharray:188;stroke-dashoffset:0;transition:stroke-dashoffset .9s linear,stroke .3s;stroke-linecap:round;}
+.timer-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--fm);font-size:1.1rem;font-weight:500;color:var(--text);}
+.timer-lbl{font-size:.5rem;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--text3);display:block;margin-top:-2px;}
+
+/* Q CARD */
+.q-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:28px 32px;box-shadow:var(--shadow);margin-bottom:18px;position:relative;overflow:hidden;}
+.q-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#3b82f6,#8b5cf6,#ec4899);}
+.q-header{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:24px;}
+.q-num{font-family:var(--fm);font-size:.68rem;font-weight:500;color:var(--text2);background:var(--surface2);border:1px solid var(--border2);border-radius:6px;padding:3px 9px;}
+.q-cat{font-size:.67rem;font-weight:700;text-transform:uppercase;letter-spacing:.8px;padding:3px 9px;border-radius:6px;}
+.q-text{font-family:var(--fs);font-size:clamp(.95rem,2.5vw,1.15rem);font-weight:600;line-height:1.45;color:var(--text);}
+
+/* OPTIONS */
+.opts-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+@media(max-width:560px){.opts-grid{grid-template-columns:1fr;}}
+.opt-btn{display:flex;align-items:center;gap:12px;padding:13px 16px;border-radius:11px;cursor:pointer;background:var(--surface2);border:1.5px solid var(--border);text-align:left;transition:all .2s;width:100%;font-family:var(--fb);color:var(--text);}
+.opt-btn:hover:not(.locked){border-color:#3b82f6;background:var(--bg3);transform:translateX(2px);}
+.opt-letter{width:28px;height:28px;border-radius:7px;flex-shrink:0;background:var(--surface);border:1.5px solid var(--border2);display:flex;align-items:center;justify-content:center;font-family:var(--fm);font-size:.73rem;font-weight:500;color:var(--text2);transition:all .2s;}
+.opt-text{font-size:.86rem;font-weight:500;line-height:1.35;}
+.opt-btn.correct{border-color:var(--correct);background:rgba(34,197,94,.08);animation:cpop .35s ease;}
+.opt-btn.correct .opt-letter{background:var(--correct);border-color:var(--correct);color:white;}
+@keyframes cpop{0%{transform:scale(1);}40%{transform:scale(1.03);}100%{transform:scale(1);}}
+.opt-btn.wrong{border-color:var(--wrong);background:rgba(239,68,68,.08);animation:wshake .4s ease;}
+.opt-btn.wrong .opt-letter{background:var(--wrong);border-color:var(--wrong);color:white;}
+@keyframes wshake{0%,100%{transform:translateX(0);}20%,60%{transform:translateX(-5px);}40%,80%{transform:translateX(5px);}}
+.opt-btn.locked{cursor:default;}
+.explanation{margin-top:14px;padding:12px 16px;border-radius:9px;font-size:.8rem;line-height:1.6;display:none;}
+.explanation.show{display:flex;gap:10px;align-items:flex-start;animation:fadeUp .3s ease;}
+.explanation.cexp{background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.2);color:#4ade80;}
+.explanation.wexp{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);color:#f87171;}
+[data-theme="light"] .explanation.cexp{color:#15803d;}
+[data-theme="light"] .explanation.wexp{color:#dc2626;}
+.q-footer{display:flex;justify-content:flex-end;gap:10px;margin-top:14px;}
+
+/* RESULT */
+.result-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:36px 32px;box-shadow:var(--shadow);text-align:center;margin-bottom:22px;position:relative;overflow:hidden;}
+.result-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#3b82f6,#8b5cf6,#ec4899,#f59e0b,#22c55e);}
+.grade-ring{width:100px;height:100px;border-radius:50%;background:conic-gradient(#3b82f6 0%,var(--surface2) 0%);display:flex;align-items:center;justify-content:center;margin:0 auto 18px;position:relative;}
+.grade-ring::before{content:'';position:absolute;width:74px;height:74px;border-radius:50%;background:var(--surface);}
+.grade-pct{font-family:var(--fs);font-size:1.4rem;font-weight:800;color:var(--text);position:relative;z-index:1;}
+.result-title{font-family:var(--fs);font-size:1.6rem;font-weight:800;margin-bottom:6px;}
+.result-sub{font-size:.88rem;color:var(--text2);margin-bottom:24px;}
+.result-stats{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin-bottom:24px;}
+.r-stat{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:13px 18px;min-width:90px;}
+.r-stat-num{font-family:var(--fs);font-size:1.4rem;font-weight:800;}
+.r-stat-label{font-size:.68rem;color:var(--text2);font-weight:500;margin-top:2px;}
+.result-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:6px;}
+.review-item{background:var(--surface2);border:1px solid var(--border);border-radius:11px;padding:14px 16px;margin-bottom:9px;border-left:4px solid transparent;}
+.review-item.ok{border-left-color:var(--correct);}
+.review-item.bad{border-left-color:var(--wrong);}
+.review-item.skp{border-left-color:var(--text3);}
+.review-q{font-size:.83rem;font-weight:600;color:var(--text);margin-bottom:5px;}
+.review-ans{font-size:.76rem;color:var(--text2);}
+.ca{color:var(--correct);font-weight:600;}
+.wa{color:var(--wrong);font-weight:600;}
+
+@media(max-width:600px){.topbar{padding:0 14px;}.meta-pill{display:none;}.q-card{padding:20px 16px;}.result-card{padding:26px 18px;}.q-header{flex-direction:column;gap:10px;}}
+@media print{.topbar,.start-actions,.result-actions,.q-footer{display:none!important;}body{background:white!important;}}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand"><div class="brand-icon">⚡</div>QuizMaster</div>
+  <div class="topbar-right">
+    <div class="meta-pill">CSC336 · SP24-BSE-034</div>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()"><i class="bi bi-moon-stars-fill" id="themeIcon"></i></button>
+  </div>
+</div>
+
+<div class="wrapper">
+
+<!-- START SCREEN -->
+<div class="screen active" id="screen-start">
+  <div class="start-hero">
+    <div class="start-badge"><span></span>Web Technologies · Spring 2026</div>
+    <h1 class="start-title">Test Your Web<br/>Knowledge</h1>
+    <p class="start-sub">Randomized MCQs on HTML, CSS, JavaScript &amp; Bootstrap. Timed — answer fast and accurately to score high!</p>
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-num" id="qdisp">5</div><div class="stat-label">Questions</div></div>
+      <div class="stat-card"><div class="stat-num" id="tdisp">30s</div><div class="stat-label">Per Question</div></div>
+      <div class="stat-card"><div class="stat-num">4</div><div class="stat-label">Options Each</div></div>
+      <div class="stat-card"><div class="stat-num">PDF</div><div class="stat-label">Export Result</div></div>
+    </div>
+    <p style="font-size:.76rem;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--text2);margin-bottom:10px;">Select Difficulty</p>
+    <div class="diff-row">
+      <div class="diff-pill active" data-diff="easy" onclick="setDiff(this)">Easy &bull; 30s</div>
+      <div class="diff-pill" data-diff="medium" onclick="setDiff(this)">Medium &bull; 20s</div>
+      <div class="diff-pill" data-diff="hard" onclick="setDiff(this)">Hard &bull; 12s</div>
+    </div>
+    <p style="font-size:.76rem;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--text2);margin-bottom:10px;">Number of Questions</p>
+    <div class="diff-row">
+      <div class="diff-pill active" data-n="5" onclick="setN(this)">5</div>
+      <div class="diff-pill" data-n="7" onclick="setN(this)">7</div>
+      <div class="diff-pill" data-n="10" onclick="setN(this)">10</div>
+      <div class="diff-pill" data-n="15" onclick="setN(this)">All 15</div>
+    </div>
+    <div class="start-actions"><button class="btn-primary-q" onclick="startQuiz()"><i class="bi bi-play-fill"></i> Start Quiz</button></div>
+  </div>
+</div>
+
+<!-- QUIZ SCREEN -->
+<div class="screen" id="screen-quiz">
+  <div class="seg-bar-wrap">
+    <div class="seg-bar-meta"><span id="prog-text">Question 1 of 5</span><span id="score-text" style="font-family:var(--fm)">Score: 0</span></div>
+    <div class="seg-bar" id="seg-bar"></div>
+  </div>
+  <div class="q-card">
+    <div class="q-header">
+      <div>
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;">
+          <span class="q-num" id="q-num">Q1</span>
+          <span class="q-cat" id="q-cat">HTML</span>
+        </div>
+        <div class="q-text" id="q-text">Loading...</div>
+      </div>
+      <div>
+        <div class="timer-ring-wrap">
+          <svg width="68" height="68" viewBox="0 0 68 68">
+            <circle class="timer-ring-bg" cx="34" cy="34" r="30" fill="none" stroke-width="5"/>
+            <circle class="timer-ring-fill" id="timer-ring" cx="34" cy="34" r="30" fill="none" stroke-width="5" stroke="#3b82f6"/>
+          </svg>
+          <div class="timer-text"><div><span id="timer-num">30</span><span class="timer-lbl">SEC</span></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="opts-grid" id="opts-grid"></div>
+    <div class="explanation" id="explanation"><i class="bi bi-info-circle-fill" style="font-size:.95rem;flex-shrink:0;margin-top:1px;"></i><span id="exp-text"></span></div>
+  </div>
+  <div class="q-footer">
+    <button class="btn-ghost-q" id="skip-btn" onclick="skipQ()"><i class="bi bi-skip-forward-fill"></i> Skip</button>
+    <button class="btn-primary-q" id="next-btn" onclick="nextQ()" style="display:none;">Next <i class="bi bi-arrow-right"></i></button>
+  </div>
+</div>
+
+<!-- RESULT SCREEN -->
+<div class="screen" id="screen-result">
+  <div class="result-card">
+    <div class="grade-ring" id="grade-ring"><span class="grade-pct" id="res-pct">0%</span></div>
+    <div class="result-title" id="res-title">Quiz Complete!</div>
+    <div class="result-sub" id="res-sub">Here's how you did</div>
+    <div class="result-stats">
+      <div class="r-stat"><div class="r-stat-num" id="r-correct" style="color:var(--correct)">0</div><div class="r-stat-label">Correct</div></div>
+      <div class="r-stat"><div class="r-stat-num" id="r-wrong" style="color:var(--wrong)">0</div><div class="r-stat-label">Wrong</div></div>
+      <div class="r-stat"><div class="r-stat-num" id="r-skipped" style="color:var(--text3)">0</div><div class="r-stat-label">Skipped</div></div>
+      <div class="r-stat"><div class="r-stat-num" id="r-time" style="color:#f59e0b">0s</div><div class="r-stat-label">Avg Time</div></div>
+    </div>
+    <div class="result-actions">
+      <button class="btn-primary-q" onclick="downloadPDF()"><i class="bi bi-file-earmark-pdf-fill"></i> Download PDF</button>
+      <button class="btn-ghost-q" onclick="startQuiz()"><i class="bi bi-arrow-counterclockwise"></i> Try Again</button>
+      <button class="btn-ghost-q" onclick="showScreen('screen-start')"><i class="bi bi-house"></i> Home</button>
+    </div>
+  </div>
+  <p style="font-family:var(--fs);font-size:1rem;font-weight:700;color:var(--text);margin-bottom:12px;">Question Review</p>
+  <div id="review-list"></div>
+</div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+const BANK=[
+  {q:"What does HTML stand for?",opts:["HyperText Markup Language","HighText Machine Language","HyperTransfer Markup Language","HyperText Modeling Language"],ans:0,cat:"HTML",col:"#3b82f6",exp:"HTML stands for HyperText Markup Language — the standard language for creating web pages."},
+  {q:"Which HTML5 element is used to draw graphics via JavaScript?",opts:["<graphic>","<draw>","<canvas>","<svg>"],ans:2,cat:"HTML5",col:"#8b5cf6",exp:"The <canvas> element provides a drawable region where JavaScript can render 2D and 3D graphics."},
+  {q:"In CSS, what does 'box-sizing: border-box' do?",opts:["Adds a visible border","Includes padding and border in total width/height","Removes default margin","Creates a stacking context"],ans:1,cat:"CSS",col:"#ec4899",exp:"border-box makes the element's width/height include padding and border, preventing layout overflow."},
+  {q:"Which CSS selector has the highest specificity?",opts:["Type selector (p)","Class selector (.box)","ID selector (#main)","Inline style"],ans:3,cat:"CSS",col:"#ec4899",exp:"Inline styles have specificity (1,0,0,0) — the highest. IDs are (0,1,0,0), classes (0,0,1,0)."},
+  {q:"Which Bootstrap 5 class makes a container span full width?",opts:["container-xl","container-wide","container-fluid","container-full"],ans:2,cat:"Bootstrap",col:"#10b981",exp:"container-fluid spans 100% of the viewport width on all screen sizes."},
+  {q:"Which JS method selects a DOM element by its ID?",opts:["querySelector()","getElementById()","getElement()","findById()"],ans:1,cat:"JavaScript",col:"#06b6d4",exp:"document.getElementById() returns a reference to the element whose id matches the specified string."},
+  {q:"What does 'justify-content: space-between' do in Flexbox?",opts:["Centers all items","Equal space around each item","First and last at edges, equal space between","Aligns items to start"],ans:2,cat:"CSS",col:"#ec4899",exp:"space-between: first item at start, last at end, remaining space distributed equally between items."},
+  {q:"Which HTML5 element semantically represents navigation links?",opts:["<links>","<menu>","<navigate>","<nav>"],ans:3,cat:"HTML5",col:"#8b5cf6",exp:"The <nav> element represents a section whose purpose is to provide navigation links."},
+  {q:"Which HTTP method sends form data securely in the request body?",opts:["GET","PUT","POST","FETCH"],ans:2,cat:"HTTP",col:"#f43f5e",exp:"POST sends data in the request body, not in the URL, making it suitable for sensitive or large data."},
+  {q:"What does the CSS 'z-index' property control?",opts:["Zoom level","Stacking order of elements","Element's size","Horizontal position"],ans:1,cat:"CSS",col:"#ec4899",exp:"z-index controls which elements appear on top when they overlap. Higher values appear above lower ones."},
+  {q:"Which Bootstrap class creates a column 6-units wide on medium screens?",opts:["col-md-12","col-sm-6","col-md-6","col-6-md"],ans:2,cat:"Bootstrap",col:"#10b981",exp:"Bootstrap uses col-{breakpoint}-{n} where n is 1-12. col-md-6 spans 6 columns on md+ screens."},
+  {q:"What does 'typeof null' return in JavaScript?",opts:["'null'","'undefined'","'object'","'boolean'"],ans:2,cat:"JavaScript",col:"#06b6d4",exp:"typeof null returns 'object' — a well-known JS bug kept for backward compatibility."},
+  {q:"Which CSS pseudo-element inserts content before an element?",opts:["::after","::insert","::before","::prepend"],ans:2,cat:"CSS",col:"#ec4899",exp:"::before creates a pseudo-element as the first child of the selected element."},
+  {q:"What is the correct way to declare a CSS variable?",opts:["$primary: blue","--primary: blue","@primary: blue","var primary: blue"],ans:1,cat:"CSS",col:"#ec4899",exp:"CSS custom properties are declared with -- prefix, e.g. :root { --primary: blue; }"},
+  {q:"Which HTML attribute provides alternative text for an image?",opts:["title","src","alt","caption"],ans:2,cat:"HTML",col:"#3b82f6",exp:"The alt attribute provides text for screen readers and displays when the image cannot be loaded."}
+];
+
+const DIFF={easy:30,medium:20,hard:12};
+let qs=[],qi=0,score=0,results=[],answered=false,tLeft=30,tTotal=30,tInterval=null,tStart=0,difficulty='easy',numQ=5;
+
+function toggleTheme(){
+  const h=document.documentElement,d=h.dataset.theme==='dark';
+  h.dataset.theme=d?'light':'dark';
+  document.getElementById('themeIcon').className=d?'bi bi-sun-fill':'bi bi-moon-stars-fill';
+}
+function setDiff(el){
+  document.querySelectorAll('[data-diff]').forEach(e=>e.classList.remove('active'));
+  el.classList.add('active');difficulty=el.dataset.diff;tTotal=DIFF[difficulty];
+  document.getElementById('tdisp').textContent=tTotal+'s';
+}
+function setN(el){
+  document.querySelectorAll('[data-n]').forEach(e=>e.classList.remove('active'));
+  el.classList.add('active');numQ=parseInt(el.dataset.n);
+  document.getElementById('qdisp').textContent=numQ;
+}
+function shuffle(a){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;}
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function startQuiz(){
+  tTotal=DIFF[difficulty];
+  qs=shuffle(BANK).slice(0,Math.min(numQ,BANK.length));
+  qi=0;score=0;results=[];
+  buildSegs();showScreen('screen-quiz');loadQ();
+}
+function buildSegs(){
+  const bar=document.getElementById('seg-bar');bar.innerHTML='';
+  qs.forEach((_,i)=>{const s=document.createElement('div');s.className='seg';s.id='seg-'+i;bar.appendChild(s);});
+}
+function loadQ(){
+  answered=false;tStart=Date.now();
+  const q=qs[qi];
+  document.getElementById('prog-text').textContent=`Question ${qi+1} of ${qs.length}`;
+  document.getElementById('score-text').textContent=`Score: ${score}`;
+  document.getElementById('q-num').textContent=`Q${qi+1}`;
+  const cat=document.getElementById('q-cat');
+  cat.textContent=q.cat;cat.style.background=q.col+'22';cat.style.color=q.col;
+  document.getElementById('q-text').textContent=q.q;
+  document.getElementById('explanation').className='explanation';
+  document.getElementById('next-btn').style.display='none';
+  document.getElementById('skip-btn').style.display='inline-flex';
+  const grid=document.getElementById('opts-grid');
+  const L=['A','B','C','D'],idx=shuffle([0,1,2,3]);
+  grid.innerHTML='';
+  idx.forEach((orig,pos)=>{
+    const b=document.createElement('button');
+    b.className='opt-btn';b.dataset.orig=orig;
+    b.innerHTML=`<div class="opt-letter">${L[pos]}</div><div class="opt-text">${q.opts[orig]}</div>`;
+    b.onclick=()=>pick(orig,b);grid.appendChild(b);
+  });
+  startTimer();
+}
+function startTimer(){
+  clearInterval(tInterval);tLeft=tTotal;updateTimer();
+  tInterval=setInterval(()=>{tLeft--;updateTimer();if(tLeft<=0){clearInterval(tInterval);timeout();}},1000);
+}
+function updateTimer(){
+  document.getElementById('timer-num').textContent=tLeft;
+  const p=tLeft/tTotal,c=188,o=c*(1-p),ring=document.getElementById('timer-ring');
+  ring.style.strokeDashoffset=o;
+  const col=p>0.5?'#22c55e':p>0.25?'#f59e0b':'#ef4444';
+  ring.style.stroke=col;document.getElementById('timer-num').style.color=col;
+}
+function timeout(){
+  if(answered)return;answered=true;
+  const q=qs[qi];
+  document.querySelectorAll('.opt-btn').forEach(b=>{b.classList.add('locked');if(+b.dataset.orig===q.ans)b.classList.add('correct');});
+  showExp(false,q.exp,q.ans,-1);
+  results.push({q:q.q,chosen:-1,correct:q.ans,opts:q.opts,ok:false,skipped:true,time:tTotal});
+  showNext();
+}
+function pick(idx,btn){
+  if(answered)return;answered=true;clearInterval(tInterval);
+  const q=qs[qi],el=Math.round((Date.now()-tStart)/1000),ok=idx===q.ans;
+  document.querySelectorAll('.opt-btn').forEach(b=>{b.classList.add('locked');const o=+b.dataset.orig;if(o===q.ans)b.classList.add('correct');else if(b===btn&&!ok)b.classList.add('wrong');});
+  if(ok){score++;document.getElementById('score-text').textContent=`Score: ${score}`;markSeg(qi,'#22c55e');}
+  else markSeg(qi,'#ef4444');
+  showExp(ok,q.exp,q.ans,idx);
+  results.push({q:q.q,chosen:idx,correct:q.ans,opts:q.opts,ok,skipped:false,time:el});
+  showNext();
+}
+function markSeg(i,col){const s=document.getElementById('seg-'+i);if(s){s.style.background=col;s.classList.add('done');}}
+function showExp(ok,text,correct,chosen){
+  const box=document.getElementById('explanation'),sp=document.getElementById('exp-text'),q=qs[qi];
+  let m=text;
+  if(!ok&&chosen!==-1)m+=` Correct answer: "${q.opts[correct]}"`;
+  if(chosen===-1)m=`Time's up! ${text} Correct: "${q.opts[correct]}"`;
+  sp.textContent=m;box.className=`explanation show ${ok?'cexp':'wexp'}`;
+}
+function showNext(){document.getElementById('next-btn').style.display='inline-flex';document.getElementById('skip-btn').style.display='none';}
+function skipQ(){
+  if(answered)return;clearInterval(tInterval);answered=true;
+  const q=qs[qi];markSeg(qi,'#4e5d73');
+  document.querySelectorAll('.opt-btn').forEach(b=>{b.classList.add('locked');if(+b.dataset.orig===q.ans)b.classList.add('correct');});
+  showExp(false,q.exp,q.ans,-1);
+  results.push({q:q.q,chosen:-1,correct:q.ans,opts:q.opts,ok:false,skipped:true,time:0});
+  showNext();
+}
+function nextQ(){
+  qi++;if(qi>=qs.length){showResults();return;}
+  const card=document.querySelector('.q-card');
+  card.style.animation='none';
+  setTimeout(()=>{card.style.animation='fadeUp .3s ease both';loadQ();},50);
+}
+function scoreCol(p){return p>=80?'#22c55e':p>=60?'#f59e0b':'#ef4444';}
+function scoreTitle(p){
+  if(p===100)return 'Perfect Score!';if(p>=80)return 'Excellent Work!';
+  if(p>=60)return 'Good Job!';if(p>=40)return 'Keep Studying!';return 'Keep Practicing!';
+}
+function showResults(){
+  clearInterval(tInterval);
+  const tot=qs.length,pct=Math.round(score/tot*100);
+  const wrong=results.filter(r=>!r.ok&&!r.skipped).length;
+  const skipped=results.filter(r=>r.skipped).length;
+  const times=results.filter(r=>!r.skipped);
+  const avg=times.length?Math.round(times.reduce((a,b)=>a+b.time,0)/times.length):0;
+  const col=scoreCol(pct);
+  const ring=document.getElementById('grade-ring');
+  ring.style.background=`conic-gradient(${col} calc(${pct}% * 1%),var(--surface2) 0%)`;
+  ring.style.background=`conic-gradient(${col} ${pct}%,var(--surface2) 0%)`;
+  document.getElementById('res-pct').textContent=pct+'%';
+  document.getElementById('res-title').textContent=scoreTitle(pct);
+  document.getElementById('res-sub').textContent=`You scored ${score} out of ${tot} questions correctly.`;
+  document.getElementById('r-correct').textContent=score;
+  document.getElementById('r-wrong').textContent=wrong;
+  document.getElementById('r-skipped').textContent=skipped;
+  document.getElementById('r-time').textContent=avg+'s';
+  document.getElementById('review-list').innerHTML=results.map((r,i)=>{
+    const cls=r.ok?'ok':r.skipped?'skp':'bad';
+    const ico=r.ok?'✓':r.skipped?'—':'✗';
+    const chosen=r.chosen>=0?`<span class="${r.ok?'ca':'wa'}">${r.opts[r.chosen]}</span>`:'<em style="color:var(--text3)">Skipped / Timeout</em>';
+    return `<div class="review-item ${cls}"><div class="review-q">${ico} Q${i+1}: ${r.q}</div><div class="review-ans">Your answer: ${chosen}${!r.ok?` &bull; Correct: <span class="ca">${r.opts[r.correct]}</span>`:''}</div></div>`;
+  }).join('');
+  showScreen('screen-result');
+}
+function downloadPDF(){
+  const{jsPDF}=window.jspdf;
+  const doc=new jsPDF({unit:'mm',format:'a4'});
+  const W=210,M=18;let y=20;
+  const tot=qs.length,pct=Math.round(score/tot*100);
+  const wrong=results.filter(r=>!r.ok&&!r.skipped).length;
+  const skipped=results.filter(r=>r.skipped).length;
+  // Header
+  doc.setFillColor(8,12,20);doc.rect(0,0,W,36,'F');
+  doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(17);
+  doc.text('QuizMaster — Web Technologies',M,14);
+  doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(140,160,200);
+  doc.text('CSC336  |  Zainab Afzal  |  SP24-BSE-034  |  COMSATS University Islamabad, Vehari',M,22);
+  doc.text(`Generated: ${new Date().toLocaleString()}   |   Difficulty: ${difficulty.toUpperCase()}   |   Time per Q: ${tTotal}s`,M,29);
+  y=46;
+  // Summary box
+  const sc=pct>=80?[34,197,94]:pct>=60?[245,158,11]:[239,68,68];
+  doc.setFillColor(240,245,255);doc.roundedRect(M,y,W-M*2,34,3,3,'F');
+  doc.setDrawColor(200,215,240);doc.roundedRect(M,y,W-M*2,34,3,3,'S');
+  doc.setFillColor(...sc);doc.circle(M+16,y+17,11,'F');
+  doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(10);
+  doc.text(pct+'%',M+16,y+20,{align:'center'});
+  doc.setTextColor(20,30,50);doc.setFont('helvetica','bold');doc.setFontSize(12);
+  doc.text(scoreTitle(pct),M+33,y+11);
+  doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(80,100,130);
+  doc.text(`Score: ${score}/${tot}   Correct: ${score}   Wrong: ${wrong}   Skipped: ${skipped}`,M+33,y+19);
+  doc.text(`Difficulty: ${difficulty}   Questions: ${tot}`,M+33,y+26);
+  y+=44;
+  // Progress bar
+  doc.setFillColor(230,235,245);doc.roundedRect(M,y,W-M*2,5,2.5,2.5,'F');
+  doc.setFillColor(...sc);doc.roundedRect(M,y,(W-M*2)*pct/100,5,2.5,2.5,'F');
+  y+=14;
+  // Section header
+  doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(26,58,92);
+  doc.text('QUESTION REVIEW',M,y);
+  doc.setDrawColor(26,58,92);doc.setLineWidth(0.5);doc.line(M,y+2,W-M,y+2);y+=10;
+  // Questions
+  results.forEach((r,i)=>{
+    if(y>262){doc.addPage();y=20;}
+    const ok=r.ok,skp=r.skipped;
+    const bg=ok?[240,255,245]:skp?[248,248,252]:[255,243,243];
+    const ac=ok?[34,197,94]:skp?[160,170,190]:[239,68,68];
+    const lc=ok?[16,120,50]:skp?[100,115,140]:[180,30,30];
+    const qLines=doc.splitTextToSize(r.q,W-M*2-14);
+    const bH=10+qLines.length*5+(ok?0:9);
+    doc.setFillColor(...bg);doc.roundedRect(M,y,W-M*2,bH,2,2,'F');
+    doc.setFillColor(...ac);doc.rect(M,y,2.5,bH,'F');
+    doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.setTextColor(...lc);
+    doc.text(`Q${i+1}  ${ok?'CORRECT':skp?'SKIPPED':'WRONG'}`,M+6,y+5);
+    doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(20,30,50);
+    doc.text(qLines,M+6,y+10);
+    if(!ok){
+      const ay=y+10+qLines.length*4.5;
+      doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(100,120,150);
+      if(r.chosen>=0)doc.text(`Your answer: ${r.opts[r.chosen]}`,M+6,ay);
+      doc.setTextColor(16,120,50);
+      doc.text(`Correct: ${r.opts[r.correct]}`,M+6,ay+(r.chosen>=0?4.5:0));
+    }
+    y+=bH+4;
+  });
+  // Page footer
+  const pages=doc.getNumberOfPages();
+  for(let i=1;i<=pages;i++){
+    doc.setPage(i);
+    doc.setFillColor(8,12,20);doc.rect(0,285,W,12,'F');
+    doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(140,160,200);
+    doc.text('QuizMaster · CSC336 Web Technologies · Zainab Afzal · SP24-BSE-034',M,292);
+    doc.text(`Page ${i} of ${pages}`,W-M,292,{align:'right'});
+  }
+  doc.save(`QuizMaster_${new Date().toISOString().slice(0,10)}.pdf`);
+}
+</script>
+</body>
+</html>
